@@ -60,7 +60,7 @@ export default function HomeScreen() {
         <Avatar name="Nookly" size={36} />
       </View>
     </View>
-    {loading ? <ActivityIndicator color={colors.primary} style={{ marginTop: 30 }} /> : error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
+    {loading ? <ActivityIndicator color={colors.primary} style={{ marginTop: 30 }} /> : error ? <Text style={{ color: colors.error }}>{error}</Text> : null}
     <FlatList data={posts} keyExtractor={(item) => item.id} renderItem={({ item }) => <PostCard post={item} />}
       ItemSeparatorComponent={() => <View style={{ height: 12 }} />} ListEmptyComponent={!loading ? <Text style={{ color: colors.textMuted, textAlign: 'center', marginTop: 30 }}>No posts yet. Be the first to share something.</Text> : null}
       showsVerticalScrollIndicator={false} contentContainerStyle={styles.list} onRefresh={loadPosts} refreshing={loading} />
