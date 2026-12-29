@@ -1,19 +1,69 @@
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, View, ActivityIndicator } from 'react-native';
 import { Bell, Search } from 'lucide-react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../../navigation/types';
 import Screen from '../../../components/Screen';
 import PostCard, { type Post } from '../../../components/PostCard';
 import Avatar from '../../../components/Avatar';
 import { useTheme } from '../../../theme';
-const posts: Post[] = [
- {id:'1',author:'Mika Santos',community:'Design Circle',time:'18 min ago',content:'A small reminder to keep building, even when progress feels slow. What are you working on this week?',likes:24,comments:8},
- {id:'2',author:'Daniel Cruz',community:'Developers Hub',time:'1 hr ago',content:'Finally finished my first React Native screen. The little wins count. 🚀',likes:17,comments:5},
- {id:'3',author:'Aly Reyes',community:'Campus Life',time:'3 hrs ago',content:'Looking for people who enjoy learning new skills and sharing project ideas. Let’s connect!',likes:31,comments:12},
-];
-export default function HomeScreen(){
- const {colors}=useTheme();const navigation=useNavigation<NativeStackNavigationProp<RootStackParamList>>();
- return <Screen style={styles.screen}><View style={styles.top}><View><Text style={[styles.eyebrow,{color:colors.textMuted}]}>YOUR COMMUNITY SPACE</Text><Text style={[styles.heading,{color:colors.text}]}>Good evening</Text></View><View style={styles.topActions}><Pressable onPress={()=>navigation.navigate('Search')} hitSlop={10}><Search color={colors.text}/></Pressable><Pressable onPress={()=>navigation.navigate('Notifications')} hitSlop={10}><Bell color={colors.text}/></Pressable><Avatar name="JC Belocura" size={36}/></View></View><FlatList data={posts} keyExtractor={x=>x.id} renderItem={({item})=><PostCard post={item}/>} ItemSeparatorComponent={()=><View style={{height:12}}/>} showsVerticalScrollIndicator={false} contentContainerStyle={styles.list}/></Screen>;
+import { supabase } from '../../../services/supabase';
+
+export default function HomeScreen() {
+  const { colors } = useTheme();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadPosts = useCallback(async () => {
+    setError('');
+    const { data, error: postError } = await supabase.from('posts').select('*').order('created_at', { ascending: false }).limit(50);
+    if (postError) { setError(postError.message); setLoading(false); return; }
+    const rows = data ?? [];
+    const authorIds = [...new Set(rows.map((post) => post.author_id))];
+    const communityIds = [...new Set(rows.map((post) => post.community_id).filter((id): id is string => Boolean(id)))];
+    const postIds = rows.map((post) => post.id);
+    const [profilesResult, communitiesResult, likesResult, commentsResult] = await Promise.all([
+      authorIds.length ? supabase.from('profiles').select('id,display_name').in('id', authorIds) : Promise.resolve({ data: [], error: null }),
+      communityIds.length ? supabase.from('communities').select('id,name').in('id', communityIds) : Promise.resolve({ data: [], error: null }),
+      postIds.length ? supabase.from('post_likes').select('post_id').in('post_id', postIds) : Promise.resolve({ data: [], error: null }),
+      postIds.length ? supabase.from('comments').select('post_id').in('post_id', postIds) : Promise.resolve({ data: [], error: null }),
+    ]);
+    const profiles = new Map((profilesResult.data ?? []).map((item) => [item.id, item.display_name]));
+    const communities = new Map((communitiesResult.data ?? []).map((item) => [item.id, item.name]));
+    const likeCounts = new Map<string, number>();
+    const commentCounts = new Map<string, number>();
+    (likesResult.data ?? []).forEach((item) => likeCounts.set(item.post_id, (likeCounts.get(item.post_id) ?? 0) + 1));
+    (commentsResult.data ?? []).forEach((item) => commentCounts.set(item.post_id, (commentCounts.get(item.post_id) ?? 0) + 1));
+    setPosts(rows.map((post) => ({
+      id: post.id,
+      author: profiles.get(post.author_id) ?? 'Nookly member',
+      community: post.community_id ? communities.get(post.community_id) ?? 'Community' : 'Everyone',
+      time: new Date(post.created_at).toLocaleString(),
+      content: post.content ?? '',
+      likes: likeCounts.get(post.id) ?? 0,
+      comments: commentCounts.get(post.id) ?? 0,
+    })));
+    setLoading(false);
+  }, []);
+
+  useFocusEffect(useCallback(() => { setLoading(true); loadPosts(); }, [loadPosts]));
+
+  return <Screen style={styles.screen}>
+    <View style={styles.top}>
+      <View><Text style={[styles.eyebrow, { color: colors.textMuted }]}>YOUR COMMUNITY SPACE</Text><Text style={[styles.heading, { color: colors.text }]}>Good evening</Text></View>
+      <View style={styles.topActions}>
+        <Pressable onPress={() => navigation.navigate('Search')} hitSlop={10}><Search color={colors.text} /></Pressable>
+        <Pressable onPress={() => navigation.navigate('Notifications')} hitSlop={10}><Bell color={colors.text} /></Pressable>
+        <Avatar name="Nookly" size={36} />
+      </View>
+    </View>
+    {loading ? <ActivityIndicator color={colors.primary} style={{ marginTop: 30 }} /> : error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
+    <FlatList data={posts} keyExtractor={(item) => item.id} renderItem={({ item }) => <PostCard post={item} />}
+      ItemSeparatorComponent={() => <View style={{ height: 12 }} />} ListEmptyComponent={!loading ? <Text style={{ color: colors.textMuted, textAlign: 'center', marginTop: 30 }}>No posts yet. Be the first to share something.</Text> : null}
+      showsVerticalScrollIndicator={false} contentContainerStyle={styles.list} onRefresh={loadPosts} refreshing={loading} />
+  </Screen>;
 }
-const styles=StyleSheet.create({screen:{paddingHorizontal:16,paddingTop:12,paddingBottom:0},top:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:18},eyebrow:{fontSize:10,fontWeight:'700',letterSpacing:1},heading:{fontSize:23,fontWeight:'700',marginTop:3},topActions:{flexDirection:'row',alignItems:'center',gap:13},list:{paddingBottom:24}});
+const styles = StyleSheet.create({ screen: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 0 }, top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }, eyebrow: { fontSize: 10, fontWeight: '700', letterSpacing: 1 }, heading: { fontSize: 23, fontWeight: '700', marginTop: 3 }, topActions: { flexDirection: 'row', alignItems: 'center', gap: 13 }, list: { paddingBottom: 24 } });
