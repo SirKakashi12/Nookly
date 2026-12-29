@@ -28,4 +28,4 @@ export const darkColors = {
   overlay: 'rgba(0, 0, 0, 0.65)',
 } as const;
 
-export type ThemeColors = typeof lightColors;
+export type ThemeColors = { [Key in keyof typeof lightColors]: string };
