@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import AuthStack from './AuthStack';
 import MainTabs from './MainTabs';
@@ -14,6 +14,24 @@ import type { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+async function handleAuthCallback(url: string) {
+  try {
+    const callbackUrl = new URL(url);
+    const errorDescription = callbackUrl.searchParams.get('error_description');
+    if (errorDescription) {
+      Alert.alert('Email confirmation failed', errorDescription);
+      return;
+    }
+    const code = callbackUrl.searchParams.get('code');
+    if (code) {
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      if (error) Alert.alert('Email confirmation failed', error.message);
+    }
+  } catch {
+    Alert.alert('Email confirmation failed', 'The confirmation link could not be processed. Request a new email and try again.');
+  }
+}
+
 export default function RootNavigator() {
   const [initializing, setInitializing] = useState(true);
   const [isSignedIn, setIsSignedIn] = useState(false);
@@ -21,6 +39,12 @@ export default function RootNavigator() {
 
   useEffect(() => {
     let mounted = true;
+    Linking.getInitialURL().then((url) => {
+      if (url) void handleAuthCallback(url);
+    });
+    const linkSubscription = Linking.addEventListener('url', ({ url }) => {
+      void handleAuthCallback(url);
+    });
     supabase.auth.getSession().then(({ data }) => {
       if (mounted) {
         setIsSignedIn(Boolean(data.session));
@@ -33,6 +57,7 @@ export default function RootNavigator() {
     });
     return () => {
       mounted = false;
+      linkSubscription.remove();
       subscription.unsubscribe();
     };
   }, []);
