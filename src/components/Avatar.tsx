@@ -5,7 +5,7 @@ type AvatarProps = { name: string; size?: number; imageUrl?: string; community?:
 
 export default function Avatar({ name, size = 40, community = false }: AvatarProps) {
   const { colors } = useTheme();
-  const initials = name.trim().split(/\\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('');
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('');
   return (
     <View style={[styles.avatar, { width: size, height: size, borderRadius: community ? 12 : size / 2, backgroundColor: colors.primary }]}>
       <Text style={[styles.initials, { color: colors.onPrimary, fontSize: Math.max(12, size * 0.34) }]}>{initials || '?'}</Text>
