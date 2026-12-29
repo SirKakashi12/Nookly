@@ -15,7 +15,7 @@ export default function HomeScreen() {
   const { colors } = useTheme();
   return (
     <Screen style={styles.screen}>
-      <View style={styles.top}><View><Text style={[styles.eyebrow, { color: colors.textMuted }]}>YOUR COMMUNITY SPACE</Text><Text style={[styles.heading, { color: colors.text }]}>Good evening 👋</Text></View><View style={styles.topActions}><Search color={colors.text} /><Bell color={colors.text} /><Avatar name="JC Belocura" size={36} /></View></View>
+      <View style={styles.top}><View><Text style={[styles.eyebrow, { color: colors.textMuted }]}>YOUR COMMUNITY SPACE</Text><Text style={[styles.heading, { color: colors.text }]}>Good evening</Text></View><View style={styles.topActions}><Search color={colors.text} /><Bell color={colors.text} /><Avatar name="JC Belocura" size={36} /></View></View>
       <FlatList data={posts} keyExtractor={(item) => item.id} renderItem={({ item }) => <PostCard post={item} />} ItemSeparatorComponent={() => <View style={{ height: 12 }} />} showsVerticalScrollIndicator={false} contentContainerStyle={styles.list} />
     </Screen>
   );
