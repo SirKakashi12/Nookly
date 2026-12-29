@@ -6,6 +6,8 @@ import Input from '../../../components/Input';
 import Button from '../../../components/Button';
 import { supabase } from '../../../services/supabase';
 
+const AUTH_REDIRECT_URL = 'nookly://auth/callback';
+
 export default function RegisterScreen() {
   const { colors } = useTheme();
   const [name, setName] = useState('');
@@ -34,7 +36,10 @@ export default function RegisterScreen() {
     const { data, error } = await supabase.auth.signUp({
       email: cleanEmail,
       password,
-      options: { data: { username: cleanUsername, display_name: cleanName } },
+      options: {
+        emailRedirectTo: AUTH_REDIRECT_URL,
+        data: { username: cleanUsername, display_name: cleanName },
+      },
     });
     setLoading(false);
     if (error) {
@@ -42,7 +47,7 @@ export default function RegisterScreen() {
       return;
     }
     if (!data.session) {
-      Alert.alert('Verify your email', 'Your account was created. Check your email for the confirmation link, then sign in.');
+      Alert.alert('Check your Gmail', 'We sent you a confirmation link. Open the newest email on this device to verify your address and return to Nookly.');
     }
   };
 
