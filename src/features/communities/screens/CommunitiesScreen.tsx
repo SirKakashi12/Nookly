@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Users } from 'lucide-react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Users, Plus, X } from 'lucide-react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../../navigation/types';
@@ -8,6 +8,7 @@ import Screen from '../../../components/Screen';
 import Card from '../../../components/Card';
 import Avatar from '../../../components/Avatar';
 import Input from '../../../components/Input';
+import Button from '../../../components/Button';
 import { useTheme } from '../../../theme';
 import { supabase } from '../../../services/supabase';
 import type { CommunityRow } from '../../../types/database';
@@ -19,6 +20,11 @@ export default function CommunitiesScreen() {
   const [communities, setCommunities] = useState<CommunityRow[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('communities').select('*').order('created_at', { ascending: false });
     if (error) { setCommunities([]); setLoading(false); return; }
@@ -29,18 +35,69 @@ export default function CommunitiesScreen() {
       const next: Record<string, number> = {};
       (members ?? []).forEach((member) => { next[member.community_id] = (next[member.community_id] ?? 0) + 1; });
       setCounts(next);
-    }
+    } else setCounts({});
     setLoading(false);
   }, []);
   useFocusEffect(useCallback(() => { setLoading(true); load(); }, [load]));
+
+  const createCommunity = async () => {
+    const cleanName = name.trim();
+    const cleanDescription = description.trim();
+    if (cleanName.length < 3 || cleanName.length > 40) {
+      Alert.alert('Invalid name', 'Community names must be between 3 and 40 characters.');
+      return;
+    }
+    if (cleanDescription.length > 300) {
+      Alert.alert('Description too long', 'Keep the description within 300 characters.');
+      return;
+    }
+    setSaving(true);
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
+      setSaving(false);
+      Alert.alert('Sign in required', 'Please sign in again to create a community.');
+      return;
+    }
+    const { data, error } = await supabase.from('communities').insert({
+      owner_id: user.id,
+      name: cleanName,
+      description: cleanDescription || null,
+      visibility: 'public',
+    }).select('*').single();
+    setSaving(false);
+    if (error) {
+      Alert.alert('Could not create community', error.code === '23505' ? 'A community with that name already exists.' : error.message);
+      return;
+    }
+    setName('');
+    setDescription('');
+    setCreating(false);
+    await load();
+    navigation.navigate('CommunityDetails', { communityId: data.id, communityName: data.name });
+  };
+
   const filtered = communities.filter((item) => item.name.toLowerCase().includes(query.toLowerCase()));
   return <Screen style={styles.screen}>
-    <Text style={[styles.heading, { color: colors.text }]}>Find your people</Text>
-    <Text style={[styles.sub, { color: colors.textMuted }]}>Explore spaces built around what you love.</Text>
+    <View style={styles.headingRow}>
+      <View style={styles.headingInfo}>
+        <Text style={[styles.heading, { color: colors.text }]}>Find your people</Text>
+        <Text style={[styles.sub, { color: colors.textMuted }]}>Explore spaces built around what you love.</Text>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Create community" onPress={() => setCreating((value) => !value)} style={[styles.addButton, { backgroundColor: colors.primary }]}>
+        {creating ? <X color={colors.onPrimary} size={20} /> : <Plus color={colors.onPrimary} size={20} />}
+      </Pressable>
+    </View>
+    {creating ? <Card style={styles.createCard}>
+      <Text style={[styles.formTitle, { color: colors.text }]}>Create a community</Text>
+      <Input label="Community name" placeholder="e.g. Tech Enthusiasts" value={name} onChangeText={setName} maxLength={40} />
+      <Input label="Description (optional)" placeholder="What is this community about?" value={description} onChangeText={setDescription} maxLength={300} multiline style={styles.descriptionInput} />
+      <Text style={[styles.hint, { color: colors.textMuted }]}>Your community will be public. A #general channel is created automatically.</Text>
+      <Button title="Create community" onPress={createCommunity} loading={saving} disabled={saving || name.trim().length < 3} />
+    </Card> : null}
     <Input placeholder="Search communities" value={query} onChangeText={setQuery} />
     {loading ? <ActivityIndicator color={colors.primary} /> : null}
     <FlatList data={filtered} keyExtractor={(item) => item.id} contentContainerStyle={styles.list} ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
-      ListEmptyComponent={!loading ? <Text style={{ color: colors.textMuted, textAlign: 'center', marginTop: 24 }}>No communities found.</Text> : null}
+      ListEmptyComponent={!loading ? <View style={styles.empty}><Users color={colors.textMuted} size={34} /><Text style={[styles.emptyTitle, { color: colors.text }]}>No communities yet</Text><Text style={[styles.emptyText, { color: colors.textMuted }]}>Create the first community and invite others to join.</Text></View> : null}
       renderItem={({ item }) => <Pressable onPress={() => navigation.navigate('CommunityDetails', { communityId: item.id, communityName: item.name })}>
         <Card style={styles.card}><Avatar name={item.name} size={52} community /><View style={styles.info}>
           <Text style={[styles.name, { color: colors.text }]}>{item.name}</Text>
@@ -50,4 +107,25 @@ export default function CommunitiesScreen() {
       </Pressable>} />
   </Screen>;
 }
-const styles = StyleSheet.create({ screen: { gap: 10 }, heading: { fontSize: 24, fontWeight: '700' }, sub: { fontSize: 13, marginBottom: 4 }, list: { paddingTop: 6, paddingBottom: 24 }, card: { flexDirection: 'row', alignItems: 'center', gap: 12 }, info: { flex: 1, gap: 4 }, name: { fontSize: 15, fontWeight: '700' }, topic: { fontSize: 12 }, members: { flexDirection: 'row', alignItems: 'center', gap: 5 }, join: { fontSize: 13, fontWeight: '700' } });
+const styles = StyleSheet.create({
+  screen: { gap: 10 },
+  headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  headingInfo: { flex: 1, gap: 4 },
+  heading: { fontSize: 24, fontWeight: '700' },
+  sub: { fontSize: 13 },
+  addButton: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  createCard: { gap: 12 },
+  formTitle: { fontSize: 17, fontWeight: '700' },
+  descriptionInput: { minHeight: 76, textAlignVertical: 'top', paddingTop: 12 },
+  hint: { fontSize: 11, lineHeight: 16 },
+  list: { paddingTop: 6, paddingBottom: 24 },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  info: { flex: 1, gap: 4 },
+  name: { fontSize: 15, fontWeight: '700' },
+  topic: { fontSize: 12 },
+  members: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  join: { fontSize: 13, fontWeight: '700' },
+  empty: { alignItems: 'center', gap: 8, marginTop: 38, paddingHorizontal: 24 },
+  emptyTitle: { fontSize: 16, fontWeight: '700' },
+  emptyText: { fontSize: 13, textAlign: 'center', lineHeight: 19 },
+});
