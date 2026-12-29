@@ -10,7 +10,7 @@ import { useTheme } from '../../../theme';
 export default function CreatePostScreen() {
   const { colors } = useTheme();
   const [content, setContent] = useState('');
-  const [community, setCommunity] = useState('Everyone');
+  const community = 'Everyone';
   return <Screen style={styles.screen}>
     <View style={styles.header}><Text style={[styles.heading, { color: colors.text }]}>Create a post</Text><Text style={[styles.sub, { color: colors.textMuted }]}>Share something with your community.</Text></View>
     <Card style={styles.card}>
