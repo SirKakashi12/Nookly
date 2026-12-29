@@ -39,7 +39,7 @@ export default function MessagesScreen() {
     <Text style={[styles.heading, { color: colors.text }]}>Messages</Text>
     {loading ? <ActivityIndicator color={colors.primary} /> : null}
     <FlatList data={items} keyExtractor={(item) => item.id} contentContainerStyle={styles.list}
-      ListEmptyComponent={!loading ? <Text style={{ color: colors.textMuted, textAlign: 'center', marginTop: 32 }}>No conversations yet. Start by connecting with people in your community.</Text> : null}
+      ListEmptyComponent={!loading ? <Text style={{ color: colors.textMuted, textAlign: 'center', marginTop: 32 }}>No conversations yet. Start by connecting with people in your community.</Text> : undefined}
       renderItem={({ item }) => <Pressable onPress={() => navigation.navigate('Chat', { title: item.name, kind: 'direct', conversationId: item.id })}>
         <Card style={styles.row}><Avatar name={item.name} size={48} /><View style={styles.info}><Text style={[styles.name, { color: colors.text }]}>{item.name}</Text><Text numberOfLines={1} style={[styles.message, { color: colors.textMuted }]}>{item.message}</Text></View><Text style={[styles.time, { color: colors.textMuted }]}>{item.time}</Text></Card>
       </Pressable>} ItemSeparatorComponent={() => <View style={{ height: 9 }} />} />
