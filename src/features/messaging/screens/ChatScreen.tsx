@@ -29,10 +29,10 @@ export default function ChatScreen({ route }: Props) {
     setLoading(false);
   }, [route.params.channelId, route.params.conversationId, route.params.kind]);
   useEffect(() => {
-    load();
+    const initialLoad = setTimeout(() => { void load(); }, 0);
     const filter = route.params.kind === 'channel' ? { event: 'INSERT' as const, schema: 'public', table: 'messages', filter: `channel_id=eq.${route.params.channelId}` } : { event: 'INSERT' as const, schema: 'public', table: 'messages', filter: `conversation_id=eq.${route.params.conversationId}` };
     const channel = supabase.channel(`chat-${route.params.channelId ?? route.params.conversationId ?? 'none'}`).on('postgres_changes', filter, () => load()).subscribe();
-    return () => { supabase.removeChannel(channel); };
+    return () => { clearTimeout(initialLoad); supabase.removeChannel(channel); };
   }, [load, route.params.channelId, route.params.conversationId, route.params.kind]);
   const send = async () => {
     const content = draft.trim();
