@@ -1,20 +1,16 @@
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 import { Search } from 'lucide-react-native';
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Screen from '../../../components/Screen';
 import Input from '../../../components/Input';
 import Card from '../../../components/Card';
 import Avatar from '../../../components/Avatar';
 import { useTheme } from '../../../theme';
 import { supabase } from '../../../services/supabase';
-import type { RootStackParamList } from '../../../navigation/types';
 
 type Result = { id: string; name: string; detail: string; community: boolean; communityId?: string };
 export default function SearchScreen() {
   const { colors } = useTheme();
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Result[]>([]);
   const [loading, setLoading] = useState(false);
@@ -38,7 +34,7 @@ export default function SearchScreen() {
     <Text style={[styles.label, { color: colors.textMuted }]}>SEARCH RESULTS</Text>
     {loading ? <ActivityIndicator color={colors.primary} /> : null}
     <FlatList data={results} keyExtractor={(item) => `${item.community ? 'c' : 'p'}-${item.id}`}
-      ListEmptyComponent={!loading ? <Text style={{ color: colors.textMuted, textAlign: 'center', marginTop: 32 }}>{query.length < 2 ? 'Enter at least 2 characters to search.' : 'No results found.'}</Text> : null}
+      ListEmptyComponent={!loading ? <Text style={{ color: colors.textMuted, textAlign: 'center', marginTop: 32 }}>{query.length < 2 ? 'Enter at least 2 characters to search.' : 'No results found.'}</Text> : undefined}
       renderItem={({ item }) => <Card style={styles.row}><Avatar name={item.name} community={item.community} /><View style={styles.info}><Text style={[styles.name, { color: colors.text }]}>{item.name}</Text><Text style={{ color: colors.textMuted, fontSize: 12 }}>{item.detail}</Text></View><Search size={17} color={colors.textMuted} /></Card>}
       ItemSeparatorComponent={() => <View style={{ height: 9 }} />} />
   </Screen>;
