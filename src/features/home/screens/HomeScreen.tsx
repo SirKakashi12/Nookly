@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View, ActivityIndicator } from 'react-native';
 import { Bell, Search } from 'lucide-react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -62,7 +62,7 @@ export default function HomeScreen() {
     </View>
     {loading ? <ActivityIndicator color={colors.primary} style={{ marginTop: 30 }} /> : error ? <Text style={{ color: colors.error }}>{error}</Text> : null}
     <FlatList data={posts} keyExtractor={(item) => item.id} renderItem={({ item }) => <PostCard post={item} />}
-      ItemSeparatorComponent={() => <View style={{ height: 12 }} />} ListEmptyComponent={!loading ? <Text style={{ color: colors.textMuted, textAlign: 'center', marginTop: 30 }}>No posts yet. Be the first to share something.</Text> : null}
+      ItemSeparatorComponent={() => <View style={{ height: 12 }} />} ListEmptyComponent={!loading ? <Text style={{ color: colors.textMuted, textAlign: 'center', marginTop: 30 }}>No posts yet. Be the first to share something.</Text> : undefined}
       showsVerticalScrollIndicator={false} contentContainerStyle={styles.list} onRefresh={loadPosts} refreshing={loading} />
   </Screen>;
 }
