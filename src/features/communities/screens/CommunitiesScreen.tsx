@@ -97,7 +97,7 @@ export default function CommunitiesScreen() {
     <Input placeholder="Search communities" value={query} onChangeText={setQuery} />
     {loading ? <ActivityIndicator color={colors.primary} /> : null}
     <FlatList data={filtered} keyExtractor={(item) => item.id} contentContainerStyle={styles.list} ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
-      ListEmptyComponent={!loading ? <View style={styles.empty}><Users color={colors.textMuted} size={34} /><Text style={[styles.emptyTitle, { color: colors.text }]}>No communities yet</Text><Text style={[styles.emptyText, { color: colors.textMuted }]}>Create the first community and invite others to join.</Text></View> : null}
+      ListEmptyComponent={!loading ? <View style={styles.empty}><Users color={colors.textMuted} size={34} /><Text style={[styles.emptyTitle, { color: colors.text }]}>No communities yet</Text><Text style={[styles.emptyText, { color: colors.textMuted }]}>Create the first community and invite others to join.</Text></View> : undefined}
       renderItem={({ item }) => <Pressable onPress={() => navigation.navigate('CommunityDetails', { communityId: item.id, communityName: item.name })}>
         <Card style={styles.card}><Avatar name={item.name} size={52} community /><View style={styles.info}>
           <Text style={[styles.name, { color: colors.text }]}>{item.name}</Text>
