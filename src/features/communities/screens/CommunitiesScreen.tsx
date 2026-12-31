@@ -1,7 +1,9 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Users, Plus, X } from 'lucide-react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../../navigation/types';
 import Screen from '../../../components/Screen';
@@ -11,37 +13,56 @@ import Input from '../../../components/Input';
 import Button from '../../../components/Button';
 import { useTheme } from '../../../theme';
 import { supabase } from '../../../services/supabase';
+import { queryKeys } from '../../../query/queryKeys';
 import type { CommunityRow } from '../../../types/database';
+
+type CommunityData = {
+  communities: CommunityRow[];
+  counts: Record<string, number>;
+  joinedIds: string[];
+};
 
 export default function CommunitiesScreen() {
   const { colors } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const queryClient = useQueryClient();
   const [query, setQuery] = useState('');
-  const [communities, setCommunities] = useState<CommunityRow[]>([]);
-  const [counts, setCounts] = useState<Record<string, number>>({});
-  const [joinedIds, setJoinedIds] = useState<Set<string>>(new Set());
-  const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
 
-  const load = useCallback(async () => {
-    const { data, error } = await supabase.from('communities').select('*').order('created_at', { ascending: false });
-    if (error) { setCommunities([]); setLoading(false); return; }
-    const rows = data ?? [];
-    setCommunities(rows);
-    if (rows.length) {
-      const { data: members } = await supabase.from('community_members').select('community_id,user_id').in('community_id', rows.map((row) => row.id));
-      const { data: { user } } = await supabase.auth.getUser();
-      const next: Record<string, number> = {};
-      (members ?? []).forEach((member) => { next[member.community_id] = (next[member.community_id] ?? 0) + 1; });
-      setCounts(next);
-      setJoinedIds(new Set((members ?? []).filter((member) => member.user_id === user?.id).map((member) => member.community_id)));
-    } else { setCounts({}); setJoinedIds(new Set()); }
-    setLoading(false);
-  }, []);
-  useFocusEffect(useCallback(() => { setLoading(true); load(); }, [load]));
+  const { data, isLoading: loading, refetch } = useQuery<CommunityData>({
+    queryKey: queryKeys.communities.list(),
+    queryFn: async () => {
+      const { data, error } = await supabase.from('communities').select('*').order('created_at', { ascending: false });
+      if (error) throw error;
+      const rows = data ?? [];
+      if (!rows.length) return { communities: [], counts: {}, joinedIds: [] };
+
+      const [{ data: members, error: membersError }, { data: { user }, error: userError }] = await Promise.all([
+        supabase.from('community_members').select('community_id,user_id').in('community_id', rows.map((row) => row.id)),
+        supabase.auth.getUser(),
+      ]);
+      if (membersError) throw membersError;
+      if (userError) throw userError;
+
+      const counts: Record<string, number> = {};
+      (members ?? []).forEach((member) => {
+        counts[member.community_id] = (counts[member.community_id] ?? 0) + 1;
+      });
+      const joinedIds = (members ?? []).filter((member) => member.user_id === user?.id).map((member) => member.community_id);
+      return { communities: rows, counts, joinedIds };
+    },
+  });
+
+  useFocusEffect(useCallback(() => {
+    void refetch();
+  }, [refetch]));
+
+  const communities = data?.communities ?? [];
+  const counts = data?.counts ?? {};
+  const joinedIds = new Set(data?.joinedIds ?? []);
 
   const createCommunity = async () => {
     const cleanName = name.trim();
@@ -61,7 +82,7 @@ export default function CommunitiesScreen() {
       Alert.alert('Sign in required', 'Please sign in again to create a community.');
       return;
     }
-    const { data, error } = await supabase.from('communities').insert({
+    const { data: created, error } = await supabase.from('communities').insert({
       owner_id: user.id,
       name: cleanName,
       description: cleanDescription || null,
@@ -75,8 +96,8 @@ export default function CommunitiesScreen() {
     setName('');
     setDescription('');
     setCreating(false);
-    await load();
-    navigation.navigate('CommunityDetails', { communityId: data.id, communityName: data.name });
+    await queryClient.invalidateQueries({ queryKey: queryKeys.communities.list() });
+    navigation.navigate('CommunityDetails', { communityId: created.id, communityName: created.name });
   };
 
   const normalizedQuery = query.trim().toLowerCase();
