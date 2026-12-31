@@ -7,6 +7,7 @@ import SearchScreen from '../features/search/screens/SearchScreen';
 import NotificationsScreen from '../features/notifications/screens/NotificationsScreen';
 import CommunityDetailsScreen from '../features/communities/screens/CommunityDetailsScreen';
 import ChannelsScreen from '../features/communities/screens/ChannelsScreen';
+import NewMessageScreen from '../features/messaging/screens/NewMessageScreen';
 import ChatScreen from '../features/messaging/screens/ChatScreen';
 import { useTheme } from '../theme';
 import { supabase } from '../services/supabase';
@@ -18,10 +19,7 @@ async function handleAuthCallback(url: string) {
   try {
     const callbackUrl = new URL(url);
     const errorDescription = callbackUrl.searchParams.get('error_description');
-    if (errorDescription) {
-      Alert.alert('Email confirmation failed', errorDescription);
-      return;
-    }
+    if (errorDescription) { Alert.alert('Email confirmation failed', errorDescription); return; }
     const code = callbackUrl.searchParams.get('code');
     if (code) {
       const { error } = await supabase.auth.exchangeCodeForSession(code);
@@ -39,27 +37,15 @@ export default function RootNavigator() {
 
   useEffect(() => {
     let mounted = true;
-    Linking.getInitialURL().then((url) => {
-      if (url) void handleAuthCallback(url);
-    });
-    const linkSubscription = Linking.addEventListener('url', ({ url }) => {
-      void handleAuthCallback(url);
-    });
+    Linking.getInitialURL().then((url) => { if (url) void handleAuthCallback(url); });
+    const linkSubscription = Linking.addEventListener('url', ({ url }) => { void handleAuthCallback(url); });
     supabase.auth.getSession().then(({ data }) => {
-      if (mounted) {
-        setIsSignedIn(Boolean(data.session));
-        setInitializing(false);
-      }
+      if (mounted) { setIsSignedIn(Boolean(data.session)); setInitializing(false); }
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setIsSignedIn(Boolean(session));
-      setInitializing(false);
+      setIsSignedIn(Boolean(session)); setInitializing(false);
     });
-    return () => {
-      mounted = false;
-      linkSubscription.remove();
-      subscription.unsubscribe();
-    };
+    return () => { mounted = false; linkSubscription.remove(); subscription.unsubscribe(); };
   }, []);
 
   if (initializing) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}><ActivityIndicator size="large" color={colors.primary} /></View>;
@@ -71,6 +57,7 @@ export default function RootNavigator() {
     <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Notifications' }} />
     <Stack.Screen name="CommunityDetails" component={CommunityDetailsScreen} options={({ route }) => ({ title: route.params.communityName })} />
     <Stack.Screen name="Channels" component={ChannelsScreen} options={({ route }) => ({ title: route.params.communityName })} />
+    <Stack.Screen name="NewMessage" component={NewMessageScreen} options={{ title: 'New message' }} />
     <Stack.Screen name="Chat" component={ChatScreen} options={({ route }) => ({ title: route.params.title })} />
   </Stack.Navigator>;
 }
