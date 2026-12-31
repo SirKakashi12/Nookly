@@ -20,12 +20,17 @@ export default function LoginScreen({ onRegister }: Props) {
       return;
     }
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({
-      email: email.trim().toLowerCase(),
-      password,
-    });
-    setLoading(false);
-    if (error) Alert.alert('Unable to sign in', error.message);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
+      });
+      if (error) Alert.alert('Unable to sign in', error.message);
+    } catch {
+      Alert.alert('Connection problem', 'Unable to sign in right now. Check your internet connection and try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return <Screen style={styles.container}>
