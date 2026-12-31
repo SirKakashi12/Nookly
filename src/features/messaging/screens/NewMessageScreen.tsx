@@ -49,7 +49,7 @@ export default function NewMessageScreen({ navigation }: Props) {
     <Input placeholder="Search by name or username" value={query} onChangeText={search} autoCapitalize="none" />
     {loading ? <ActivityIndicator color={colors.primary} /> : null}
     <FlatList data={people} keyExtractor={(item) => item.id}
-      ListEmptyComponent={!loading ? <Text style={{ color: colors.textMuted, textAlign: 'center', marginTop: 28 }}>{query.trim().length < 2 ? 'Search for someone to message.' : 'No people found.'}</Text> : null}
+      ListEmptyComponent={!loading ? <Text style={{ color: colors.textMuted, textAlign: 'center', marginTop: 28 }}>{query.trim().length < 2 ? 'Search for someone to message.' : 'No people found.'}</Text> : undefined}
       ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
       renderItem={({ item }) => <Pressable disabled={startingId !== null} onPress={() => startConversation(item)}>
         <Card style={styles.person}><Avatar name={item.display_name} size={44} /><View style={styles.info}><Text style={[styles.name, { color: colors.text }]}>{item.display_name}</Text><Text style={{ color: colors.textMuted, fontSize: 12 }}>@{item.username}</Text></View>{startingId === item.id ? <ActivityIndicator color={colors.primary} /> : <Text style={{ color: colors.primary, fontWeight: '700' }}>Message</Text>}</Card>
