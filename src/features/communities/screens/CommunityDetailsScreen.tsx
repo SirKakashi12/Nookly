@@ -15,6 +15,7 @@ type CommunityPost = { id: string; content: string | null; author_id: string; cr
 export default function CommunityDetailsScreen({ route, navigation }: Props) {
   const { colors } = useTheme();
   const [joined, setJoined] = useState(false);
+  const [membershipRole, setMembershipRole] = useState<'owner' | 'moderator' | 'member' | null>(null);
   const [memberCount, setMemberCount] = useState(0);
   const [tab, setTab] = useState<'Posts' | 'Channels' | 'Members'>('Posts');
   const [posts, setPosts] = useState<CommunityPost[]>([]);
@@ -26,11 +27,12 @@ export default function CommunityDetailsScreen({ route, navigation }: Props) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setLoading(false); return; }
     const [membership, memberRows, postRows] = await Promise.all([
-      supabase.from('community_members').select('user_id').eq('community_id', communityId).eq('user_id', user.id).maybeSingle(),
+      supabase.from('community_members').select('role').eq('community_id', communityId).eq('user_id', user.id).maybeSingle(),
       supabase.from('community_members').select('user_id').eq('community_id', communityId),
       supabase.from('posts').select('id,content,author_id,created_at').eq('community_id', communityId).order('created_at', { ascending: false }).limit(30),
     ]);
     setJoined(Boolean(membership.data));
+    setMembershipRole((membership.data?.role as 'owner' | 'moderator' | 'member' | undefined) ?? null);
     setMemberCount(memberRows.data?.length ?? 0);
     setPosts(postRows.data ?? []);
     const ids = (memberRows.data ?? []).map((item) => item.user_id);
@@ -43,6 +45,10 @@ export default function CommunityDetailsScreen({ route, navigation }: Props) {
   }, [communityId]);
   useFocusEffect(useCallback(() => { setLoading(true); load(); }, [load]));
   const toggleMembership = async () => {
+    if (membershipRole === 'owner') {
+      Alert.alert('Community owner', 'Transfer ownership before leaving this community.');
+      return;
+    }
     setBusy(true);
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { setBusy(false); return; }
@@ -51,13 +57,13 @@ export default function CommunityDetailsScreen({ route, navigation }: Props) {
       : await supabase.from('community_members').insert({ community_id: communityId, user_id: user.id, role: 'member' });
     setBusy(false);
     if (result.error) { Alert.alert(joined ? 'Unable to leave' : 'Unable to join', result.error.message); return; }
-    load();
+    await load();
   };
   return <Screen style={styles.screen}>
     <Card style={styles.hero}><Avatar name={communityName} size={64} community /><Text style={[styles.title, { color: colors.text }]}>{communityName}</Text>
       <Text style={{ color: colors.textMuted, textAlign: 'center' }}>A space to share ideas, learn, and connect.</Text>
-      <Text style={{ color: colors.textMuted, fontSize: 12 }}>{memberCount} members · Public community</Text>
-      <Button title={busy ? 'Please wait...' : joined ? 'Leave community' : 'Join community'} onPress={toggleMembership} disabled={busy} variant={joined ? 'secondary' : 'primary'} />
+      <Text style={{ color: colors.textMuted, fontSize: 12 }}>{memberCount} members · Public community{membershipRole === 'moderator' ? ' · Moderator' : membershipRole === 'owner' ? ' · Owner' : ''}</Text>
+      <Button title={busy ? 'Please wait...' : membershipRole === 'owner' ? 'Community owner' : joined ? 'Leave community' : 'Join community'} onPress={toggleMembership} disabled={busy || membershipRole === 'owner'} variant={joined ? 'secondary' : 'primary'} />
     </Card>
     <View style={styles.tabs}>{(['Posts', 'Channels', 'Members'] as const).map((item) => <Pressable key={item} onPress={() => setTab(item)} style={[styles.tab, { borderBottomColor: tab === item ? colors.primary : 'transparent' }]}><Text style={{ color: tab === item ? colors.primary : colors.textMuted, fontWeight: '700' }}>{item}</Text></Pressable>)}</View>
     {loading ? <ActivityIndicator color={colors.primary} /> : null}
