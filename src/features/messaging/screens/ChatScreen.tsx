@@ -21,6 +21,7 @@ export default function ChatScreen({ route }: Props) {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const sending = useRef(false);
+  const localMessageCounter = useRef(0);
   const targetId = route.params.kind === 'channel' ? route.params.channelId : route.params.conversationId;
   const targetColumn = route.params.kind === 'channel' ? 'channel_id' : 'conversation_id';
 
@@ -77,7 +78,7 @@ export default function ChatScreen({ route }: Props) {
     const clean = content.trim();
     if (!clean || !userId || !targetId || sending.current) return;
     sending.current = true;
-    const localId = retryId ?? `local-${Date.now()}`;
+    const localId = retryId ?? `local-${++localMessageCounter.current}`;
     const optimistic: Message = { id: localId, content: clean, sender_id: userId, created_at: new Date().toISOString(), delivery: 'sending' };
     setMessages((current) => retryId ? current.map((item) => item.id === retryId ? optimistic : item) : [optimistic, ...current]);
     const payload = { sender_id: userId, content: clean, channel_id: route.params.kind === 'channel' ? targetId : null, conversation_id: route.params.kind === 'direct' ? targetId : null };
@@ -103,7 +104,7 @@ export default function ChatScreen({ route }: Props) {
       {loading ? <ActivityIndicator color={colors.primary} /> : null}
       <FlatList inverted data={messages} keyExtractor={(item) => item.id} contentContainerStyle={styles.messages}
         onEndReached={() => { void loadOlder(); }} onEndReachedThreshold={0.35}
-        ListFooterComponent={loadingOlder ? <ActivityIndicator color={colors.primary} /> : null}
+        ListFooterComponent={loadingOlder ? <ActivityIndicator color={colors.primary} /> : undefined}
         renderItem={({ item }) => <View>
           <MessageBubble message={item.content} time={new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} mine={item.sender_id === userId} />
           {item.delivery === 'sending' ? <Text style={[styles.delivery, { color: colors.textMuted }]}>Sending…</Text> : null}
