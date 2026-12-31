@@ -19,6 +19,7 @@ export default function CommunitiesScreen() {
   const [query, setQuery] = useState('');
   const [communities, setCommunities] = useState<CommunityRow[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
+  const [joinedIds, setJoinedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -31,11 +32,13 @@ export default function CommunitiesScreen() {
     const rows = data ?? [];
     setCommunities(rows);
     if (rows.length) {
-      const { data: members } = await supabase.from('community_members').select('community_id').in('community_id', rows.map((row) => row.id));
+      const { data: members } = await supabase.from('community_members').select('community_id,user_id').in('community_id', rows.map((row) => row.id));
+      const { data: { user } } = await supabase.auth.getUser();
       const next: Record<string, number> = {};
       (members ?? []).forEach((member) => { next[member.community_id] = (next[member.community_id] ?? 0) + 1; });
       setCounts(next);
-    } else setCounts({});
+      setJoinedIds(new Set((members ?? []).filter((member) => member.user_id === user?.id).map((member) => member.community_id)));
+    } else { setCounts({}); setJoinedIds(new Set()); }
     setLoading(false);
   }, []);
   useFocusEffect(useCallback(() => { setLoading(true); load(); }, [load]));
@@ -76,7 +79,8 @@ export default function CommunitiesScreen() {
     navigation.navigate('CommunityDetails', { communityId: data.id, communityName: data.name });
   };
 
-  const filtered = communities.filter((item) => item.name.toLowerCase().includes(query.toLowerCase()));
+  const normalizedQuery = query.trim().toLowerCase();
+  const filtered = communities.filter((item) => `${item.name} ${item.description ?? ''}`.toLowerCase().includes(normalizedQuery));
   return <Screen style={styles.screen}>
     <View style={styles.headingRow}>
       <View style={styles.headingInfo}>
@@ -103,7 +107,7 @@ export default function CommunitiesScreen() {
           <Text style={[styles.name, { color: colors.text }]}>{item.name}</Text>
           <Text style={[styles.topic, { color: colors.textMuted }]}>{item.description || 'A place to connect and share.'}</Text>
           <View style={styles.members}><Users size={13} color={colors.textMuted} /><Text style={[styles.topic, { color: colors.textMuted }]}>{counts[item.id] ?? 0} members</Text></View>
-        </View><Text style={[styles.join, { color: colors.primary }]}>View</Text></Card>
+        </View><Text style={[styles.join, { color: joinedIds.has(item.id) ? colors.success : colors.primary }]}>{joinedIds.has(item.id) ? 'Joined' : 'Explore'}</Text></Card>
       </Pressable>} />
   </Screen>;
 }
