@@ -6,6 +6,7 @@ import Screen from '../../../components/Screen';
 import Card from '../../../components/Card';
 import Avatar from '../../../components/Avatar';
 import Button from '../../../components/Button';
+import Input from '../../../components/Input';
 import { supabase } from '../../../services/supabase';
 import type { ProfileRow } from '../../../types/database';
 
@@ -21,41 +22,117 @@ export default function ProfileScreen() {
   const setPreference = usePreferencesStore((state) => state.setThemePreference);
   const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [displayName, setDisplayName] = useState('');
+  const [username, setUsername] = useState('');
+  const [bio, setBio] = useState('');
+
+  const loadProfile = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+    const { data, error } = await supabase.from('profiles').select('*').eq('id', user.id).single();
+    if (error) Alert.alert('Profile unavailable', error.message);
+    else {
+      setProfile(data);
+      setDisplayName(data.display_name);
+      setUsername(data.username);
+      setBio(data.bio ?? '');
+    }
+    setLoading(false);
+  };
 
   useEffect(() => {
-    let active = true;
-    const loadProfile = async () => {
+    void loadProfile();
+  }, []);
+
+  const beginEditing = () => {
+    if (!profile) return;
+    setDisplayName(profile.display_name);
+    setUsername(profile.username);
+    setBio(profile.bio ?? '');
+    setEditing(true);
+  };
+
+  const saveProfile = async () => {
+    const cleanName = displayName.trim();
+    const cleanUsername = username.trim().toLowerCase();
+    const cleanBio = bio.trim();
+    if (!cleanName || cleanName.length > 50) {
+      Alert.alert('Invalid name', 'Your display name must be between 1 and 50 characters.');
+      return;
+    }
+    if (!/^[a-z0-9_]{3,24}$/.test(cleanUsername)) {
+      Alert.alert('Invalid username', 'Use 3–24 lowercase letters, numbers, or underscores.');
+      return;
+    }
+    if (cleanBio.length > 160) {
+      Alert.alert('Bio too long', 'Your bio must be 160 characters or fewer.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      if (cleanUsername !== profile?.username) {
+        const { data: available, error: usernameError } = await supabase.rpc('username_available', { wanted: cleanUsername });
+        if (usernameError) {
+          Alert.alert('Unable to check username', usernameError.message);
+          return;
+        }
+        if (!available) {
+          Alert.alert('Username unavailable', 'That username is already taken.');
+          return;
+        }
+      }
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) {
-        if (active) setLoading(false);
+        Alert.alert('Session expired', 'Log in again to update your profile.');
         return;
       }
-      const { data, error } = await supabase.from('profiles').select('*').eq('id', user.id).single();
-      if (active) {
-        if (error) Alert.alert('Profile unavailable', error.message);
-        else setProfile(data);
-        setLoading(false);
+      const { data, error } = await supabase.from('profiles')
+        .update({ display_name: cleanName, username: cleanUsername, bio: cleanBio || null, updated_at: new Date().toISOString() })
+        .eq('id', user.id).select('*').single();
+      if (error) {
+        Alert.alert('Unable to save profile', error.message);
+        return;
       }
-    };
-    loadProfile();
-    return () => { active = false; };
-  }, []);
+      setProfile(data);
+      setEditing(false);
+      Alert.alert('Profile updated', 'Your profile changes have been saved.');
+    } catch {
+      Alert.alert('Connection problem', 'Unable to save your profile right now.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const logout = async () => {
     const { error } = await supabase.auth.signOut();
     if (error) Alert.alert('Unable to log out', error.message);
   };
 
-  const displayName = profile?.display_name ?? 'Your profile';
-  const username = profile?.username ?? '';
   return (
     <Screen scrollable style={styles.screen}>
       <View style={styles.profile}>
-        <Avatar name={displayName} size={88} />
-        <Text style={[styles.name, { color: colors.text }]}>{loading ? 'Loading profile...' : displayName}</Text>
-        {username ? <Text style={[styles.handle, { color: colors.textMuted }]}>@{username}</Text> : null}
+        <Avatar name={profile?.display_name ?? 'Your profile'} size={88} />
+        <Text style={[styles.name, { color: colors.text }]}>{loading ? 'Loading profile...' : profile?.display_name ?? 'Your profile'}</Text>
+        {profile?.username ? <Text style={[styles.handle, { color: colors.textMuted }]}>@{profile.username}</Text> : null}
         {profile?.bio ? <Text style={[styles.bio, { color: colors.textMuted }]}>{profile.bio}</Text> : null}
+        <Button title="Edit profile" variant="secondary" onPress={beginEditing} disabled={!profile || loading} />
       </View>
+
+      {editing ? <Card style={styles.settings}>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>Edit profile</Text>
+        <Input label="Display name" value={displayName} onChangeText={setDisplayName} maxLength={50} />
+        <Input label="Username" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} maxLength={24} />
+        <Input label="Bio" value={bio} onChangeText={setBio} multiline numberOfLines={4} maxLength={160} textAlignVertical="top" style={styles.bioInput} />
+        <Text style={[styles.note, { color: colors.textMuted }]}>{bio.length}/160 characters</Text>
+        <Button title="Save changes" onPress={saveProfile} loading={saving} />
+        <Button title="Cancel" variant="secondary" onPress={() => setEditing(false)} disabled={saving} />
+      </Card> : null}
 
       <Card style={styles.settings}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Appearance</Text>
@@ -73,7 +150,7 @@ export default function ProfileScreen() {
 
       <Card style={styles.settings}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Account</Text>
-        <Text style={[styles.description, { color: colors.textMuted }]}>Signed in as your Nookly account.</Text>
+        <Text style={[styles.description, { color: colors.textMuted }]}>Manage your Nookly account.</Text>
         <Button title="Log out" variant="destructive" onPress={logout} />
       </Card>
     </Screen>
@@ -92,4 +169,5 @@ const styles = StyleSheet.create({
   options: { flexDirection: 'row', gap: 8 },
   option: { flex: 1, minHeight: 40, borderWidth: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   note: { fontSize: 11 },
+  bioInput: { minHeight: 96, paddingTop: 12 },
 });
