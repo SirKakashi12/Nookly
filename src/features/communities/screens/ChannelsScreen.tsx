@@ -36,8 +36,8 @@ export default function ChannelsScreen({ route, navigation }: Props) {
   useFocusEffect(useCallback(() => { setLoading(true); load(); }, [load]));
   const createChannel = async () => {
     const cleanName = name.trim().toLowerCase().replace(/\\s+/g, '-');
-    if (!/^[a-z0-9][a-z0-9-]{1,31}$/.test(cleanName)) {
-      Alert.alert('Invalid channel name', 'Use 2–32 characters: lowercase letters, numbers, and hyphens.');
+    if (!/^[a-z0-9][a-z0-9-]{0,29}$/.test(cleanName)) {
+      Alert.alert('Invalid channel name', 'Use 1–30 characters: lowercase letters, numbers, and hyphens.');
       return;
     }
     if (topic.trim().length > 100) {
@@ -60,7 +60,7 @@ export default function ChannelsScreen({ route, navigation }: Props) {
     <View style={styles.headingRow}><View style={{ flex: 1, gap: 4 }}><Text style={[styles.heading, { color: colors.text }]}>Text channels</Text><Text style={{ color: colors.textMuted, fontSize: 12 }}>Choose a channel to join the conversation.</Text></View>
       {canManage ? <Pressable accessibilityRole="button" accessibilityLabel="Create channel" onPress={() => setCreating((value) => !value)} style={[styles.addButton, { backgroundColor: colors.primary }]}><Plus color={colors.onPrimary} size={19} /></Pressable> : null}
     </View>
-    {creating ? <Card style={styles.createCard}><Text style={{ color: colors.text, fontWeight: '700', fontSize: 16 }}>Create a channel</Text><Input label="Channel name" placeholder="e.g. general-chat" value={name} onChangeText={setName} maxLength={32} autoCapitalize="none" /><Input label="Topic (optional)" placeholder="What is this channel for?" value={topic} onChangeText={setTopic} maxLength={100} /><Button title="Create channel" onPress={createChannel} loading={saving} disabled={saving || name.trim().length < 2} /></Card> : null}
+    {creating ? <Card style={styles.createCard}><Text style={{ color: colors.text, fontWeight: '700', fontSize: 16 }}>Create a channel</Text><Input label="Channel name" placeholder="e.g. general-chat" value={name} onChangeText={setName} maxLength={30} autoCapitalize="none" /><Input label="Topic (optional)" placeholder="What is this channel for?" value={topic} onChangeText={setTopic} maxLength={100} /><Button title="Create channel" onPress={createChannel} loading={saving} disabled={saving || name.trim().length < 1} /></Card> : null}
     {loading ? <ActivityIndicator color={colors.primary} /> : null}
     {channels.map((channel) => <Pressable key={channel.id} onPress={() => navigation.navigate('Chat', { title: '#' + channel.name, kind: 'channel', channelId: channel.id })}>
       <Card style={styles.row}><Hash color={colors.primary} size={20} /><Text style={[styles.name, { color: colors.text }]}>{channel.name}{'\\n'}<Text style={{ color: colors.textMuted, fontSize: 12, fontWeight: '400' }}>{channel.topic ?? 'Community conversation'}</Text></Text><ChevronRight color={colors.textMuted} size={18} /></Card>
