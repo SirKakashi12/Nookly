@@ -80,7 +80,7 @@ export default function NotificationsScreen({ navigation }: Props) {
     <Text style={[styles.heading, { color: colors.text }]}>Notifications</Text>
     {loading ? <ActivityIndicator color={colors.primary} /> : null}
     <FlatList data={items} keyExtractor={(item) => item.id}
-      ListEmptyComponent={!loading ? <Text style={{ color: colors.textMuted, textAlign: 'center', marginTop: 32 }}>You're all caught up.</Text> : undefined}
+      ListEmptyComponent={!loading ? <Text style={{ color: colors.textMuted, textAlign: 'center', marginTop: 32 }}>You&apos;re all caught up.</Text> : undefined}
       renderItem={({ item }) => <Pressable onPress={() => { void openNotification(item); }}>
         <Card style={[styles.row, !item.is_read && { borderColor: colors.primary, borderWidth: 1 }]}>
           <Avatar name={names[item.actor_id] ?? 'Nookly member'} community={item.type === 'invitation'} />
