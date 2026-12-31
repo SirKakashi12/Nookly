@@ -46,7 +46,10 @@ export default function ProfileScreen() {
   };
 
   useEffect(() => {
-    void loadProfile();
+    const timer = setTimeout(() => {
+      void loadProfile();
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const beginEditing = () => {
