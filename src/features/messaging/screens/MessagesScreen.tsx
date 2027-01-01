@@ -10,7 +10,7 @@ import Avatar from '../../../components/Avatar';
 import { useTheme } from '../../../theme';
 import { supabase } from '../../../services/supabase';
 
-type ConversationItem = { id: string; name: string; message: string; time: string };
+type ConversationItem = { id: string; userId: string | null; name: string; avatarUrl: string | null; message: string; time: string };
 export default function MessagesScreen() {
   const { colors } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -28,9 +28,9 @@ export default function MessagesScreen() {
         supabase.from('conversation_members').select('user_id').eq('conversation_id', conversation.id).neq('user_id', user.id),
         supabase.from('messages').select('content,created_at').eq('conversation_id', conversation.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
       ]);
-      const otherId = members?.[0]?.user_id;
-      const { data: profile } = otherId ? await supabase.from('profiles').select('display_name').eq('id', otherId).maybeSingle() : { data: null };
-      return { id: conversation.id, name: profile?.display_name ?? 'Conversation', message: latest?.content ?? 'Start a conversation', time: latest?.created_at ? new Date(latest.created_at).toLocaleString() : '' };
+      const otherId = members?.[0]?.user_id ?? null;
+      const { data: profile } = otherId ? await supabase.from('profiles').select('display_name,avatar_url').eq('id', otherId).maybeSingle() : { data: null };
+      return { id: conversation.id, userId: otherId, name: profile?.display_name ?? 'Conversation', avatarUrl: profile?.avatar_url ?? null, message: latest?.content ?? 'Start a conversation', time: latest?.created_at ? new Date(latest.created_at).toLocaleString() : '' };
     }));
     setItems(results); setLoading(false);
   }, []);
@@ -40,7 +40,7 @@ export default function MessagesScreen() {
     {loading ? <ActivityIndicator color={colors.primary} /> : null}
     <FlatList data={items} keyExtractor={(item) => item.id} contentContainerStyle={styles.list}
       ListEmptyComponent={!loading ? <Text style={{ color: colors.textMuted, textAlign: 'center', marginTop: 32 }}>No conversations yet. Tap + to message someone.</Text> : undefined}
-      renderItem={({ item }) => <Pressable onPress={() => navigation.navigate('Chat', { title: item.name, kind: 'direct', conversationId: item.id })}><Card style={styles.row}><Avatar name={item.name} size={48} /><View style={styles.info}><Text style={[styles.name, { color: colors.text }]}>{item.name}</Text><Text numberOfLines={1} style={[styles.message, { color: colors.textMuted }]}>{item.message}</Text></View><Text style={[styles.time, { color: colors.textMuted }]}>{item.time}</Text></Card></Pressable>}
+      renderItem={({ item }) => <Pressable onPress={() => navigation.navigate('Chat', { title: item.name, kind: 'direct', conversationId: item.id })}><Card style={styles.row}><Avatar name={item.name} imageUrl={item.avatarUrl} size={48} /><View style={styles.info}><Text style={[styles.name, { color: colors.text }]}>{item.name}</Text><Text numberOfLines={1} style={[styles.message, { color: colors.textMuted }]}>{item.message}</Text></View><Text style={[styles.time, { color: colors.textMuted }]}>{item.time}</Text></Card></Pressable>}
       ItemSeparatorComponent={() => <View style={{ height: 9 }} />} />
   </Screen>;
 }
