@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Image, Modal, Pressable, StyleSheet, Text, TextInput, View, FlatList } from 'react-native';
 import { Heart, MessageCircle, X } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -20,6 +20,7 @@ export default function PostCard({ post, onChanged }: { post: Post; onChanged?: 
   const [commentText, setCommentText] = useState('');
   const [commentRows, setCommentRows] = useState<{id:string;content:string;author:string}[]>([]);
   const [busy, setBusy] = useState(false);
+  useEffect(() => { setLiked(Boolean(post.liked)); setLikes(post.likes); setComments(post.comments); }, [post.liked, post.likes, post.comments]);
   const toggleLike = async () => {
     if (busy) return;
     setBusy(true);
