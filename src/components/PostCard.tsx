@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Alert, Image, Modal, Pressable, StyleSheet, Text, TextInput, View, FlatList } from 'react-native';
 import { Heart, MessageCircle, X } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -13,14 +13,13 @@ export type Post = { id: string; authorId?: string; author: string; avatarUrl?: 
 export default function PostCard({ post, onChanged }: { post: Post; onChanged?: () => void }) {
   const { colors } = useTheme();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const [liked, setLiked] = useState(Boolean(post.liked));
-  const [likes, setLikes] = useState(post.likes);
-  const [comments, setComments] = useState(post.comments);
+  const liked = Boolean(post.liked);
+  const likes = post.likes;
+  const comments = post.comments;
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [commentRows, setCommentRows] = useState<{id:string;content:string;author:string}[]>([]);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { setLiked(Boolean(post.liked)); setLikes(post.likes); setComments(post.comments); }, [post.liked, post.likes, post.comments]);
   const toggleLike = async () => {
     if (busy) return;
     setBusy(true);
@@ -30,7 +29,7 @@ export default function PostCard({ post, onChanged }: { post: Post; onChanged?: 
       ? await supabase.from('post_likes').delete().eq('post_id', post.id).eq('user_id', user.id)
       : await supabase.from('post_likes').upsert({ post_id: post.id, user_id: user.id }, { onConflict: 'post_id,user_id', ignoreDuplicates: true });
     if (result.error) Alert.alert(liked ? 'Unable to unlike post' : 'Unable to like post', result.error.message);
-    else { setLiked(!liked); setLikes((n) => Math.max(0, n + (liked ? -1 : 1))); onChanged?.(); }
+    else { onChanged?.(); }
     setBusy(false);
   };
   const loadComments = async () => {
@@ -40,7 +39,6 @@ export default function PostCard({ post, onChanged }: { post: Post; onChanged?: 
     const { data: profiles } = ids.length ? await supabase.from('profiles').select('id,display_name').in('id', ids) : { data: [] };
     const names = new Map((profiles ?? []).map((p) => [p.id, p.display_name]));
     setCommentRows((data ?? []).map((row) => ({ id: row.id, content: row.content, author: names.get(row.author_id) ?? 'Member' })));
-    setComments(data?.length ?? 0);
   };
   const openComments = async () => { setShowComments(true); await loadComments(); };
   const sendComment = async () => {
@@ -74,7 +72,7 @@ export default function PostCard({ post, onChanged }: { post: Post; onChanged?: 
     </Card>
     <Modal visible={showComments} animationType="slide" onRequestClose={() => setShowComments(false)}>
       <View style={[styles.modal, { backgroundColor: colors.background }]}>
-        <View style={styles.modalHeader}><Text style={[styles.modalTitle, { color: colors.text }]}>Comments ({comments})</Text><Pressable onPress={() => setShowComments(false)}><X color={colors.text} /></Pressable></View>
+        <View style={styles.modalHeader}><Text style={[styles.modalTitle, { color: colors.text }]}>Comments ({commentRows.length})</Text><Pressable onPress={() => setShowComments(false)}><X color={colors.text} /></Pressable></View>
         <FlatList data={commentRows} keyExtractor={(item) => item.id} ListEmptyComponent={<Text style={{color:colors.textMuted,marginTop:20}}>No comments yet. Start the conversation.</Text>} renderItem={({item})=><View style={[styles.comment,{borderBottomColor:colors.border}]}><Text style={{color:colors.text,fontWeight:'700'}}>{item.author}</Text><Text style={{color:colors.text,marginTop:3}}>{item.content}</Text></View>} />
         <View style={styles.composer}><TextInput value={commentText} onChangeText={setCommentText} placeholder="Write a comment..." placeholderTextColor={colors.textMuted} maxLength={500} style={[styles.commentInput,{color:colors.text,borderColor:colors.border}]} /><Pressable onPress={() => { void sendComment(); }} disabled={!commentText.trim() || busy}><Text style={{color:colors.primary,fontWeight:'700'}}>Send</Text></Pressable></View>
       </View>
