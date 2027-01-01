@@ -138,11 +138,11 @@ export default function ChatScreen({ route, navigation }: Props) {
           const mine = item.sender_id === userId;
           return <View>
             <View style={mine ? styles.ownMessage : styles.otherMessage}>
-              {!mine && route.params.kind === 'direct' ? <Pressable onPress={() => openProfile(item.sender_id)} hitSlop={6}>
+              {!mine ? <Pressable onPress={() => openProfile(item.sender_id)} hitSlop={6}>
                 <Avatar name={sender?.display_name ?? route.params.title} imageUrl={sender?.avatar_url} size={32} />
               </Pressable> : null}
               <View style={styles.messageContent}>
-                {!mine && route.params.kind === 'direct' ? <Pressable onPress={() => openProfile(item.sender_id)}><Text style={[styles.senderName, { color: colors.textMuted }]}>{sender?.display_name ?? route.params.title}</Text></Pressable> : null}
+                {!mine ? <Pressable onPress={() => openProfile(item.sender_id)}><Text style={[styles.senderName, { color: colors.textMuted }]}>{sender?.display_name ?? route.params.title}</Text></Pressable> : null}
                 <MessageBubble message={item.content} time={new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} mine={mine} />
               </View>
             </View>
