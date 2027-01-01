@@ -56,6 +56,7 @@ export type PostRow = TimestampFields & {
   community_id: string | null;
   content: string | null;
   image_url: string | null;
+  image_urls: string[];
   updated_at: string;
 };
 
