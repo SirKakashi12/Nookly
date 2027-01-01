@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 import Button from '../src/components/Button';
 
 jest.mock('../src/theme', () => ({
@@ -15,18 +15,18 @@ jest.mock('../src/theme', () => ({
 }));
 
 describe('Button', () => {
-  it('renders its title and handles presses', () => {
+  it('renders its title and handles presses', async () => {
     const onPress = jest.fn();
-    render(<Button title="Continue" onPress={onPress} />);
-    expect(screen.getByText('Continue')).toBeTruthy();
-    fireEvent.press(screen.getByRole('button'));
+    const { getByRole, getByText } = await render(<Button title="Continue" onPress={onPress} />);
+    expect(getByText('Continue')).toBeTruthy();
+    fireEvent.press(getByRole('button'));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it('does not respond while disabled', () => {
+  it('does not respond while disabled', async () => {
     const onPress = jest.fn();
-    render(<Button title="Continue" onPress={onPress} disabled />);
-    fireEvent.press(screen.getByRole('button'));
+    const { getByRole } = await render(<Button title="Continue" onPress={onPress} disabled />);
+    fireEvent.press(getByRole('button'));
     expect(onPress).not.toHaveBeenCalled();
   });
 });
