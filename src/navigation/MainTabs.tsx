@@ -1,5 +1,6 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
+import { UserRound } from 'lucide-react-native';
 import HomeScreen from '../features/home/screens/HomeScreen';
 import CommunitiesScreen from '../features/communities/screens/CommunitiesScreen';
 import CreatePostScreen from '../features/posts/screens/CreatePostScreen';
@@ -16,6 +17,6 @@ export default function MainTabs() {
     <Tab.Screen name="Communities" component={CommunitiesScreen} options={{ tabBarIcon: ({ color, size }) => <Ionicons name="people-outline" size={size} color={color} /> }} />
     <Tab.Screen name="Create" component={CreatePostScreen} options={{ title: 'Create post', tabBarIcon: ({ color, size }) => <Ionicons name="add-circle-outline" size={size + 3} color={color} /> }} />
     <Tab.Screen name="Messages" component={MessagesScreen} options={{ tabBarIcon: ({ color, size }) => <Ionicons name="chatbubbles-outline" size={size} color={color} /> }} />
-    <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarIcon: ({ color, size }) => <Ionicons name="person-outline" size={size} color={color} /> }} />
+    <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarIcon: ({ color, size }) => <UserRound size={size} color={color} strokeWidth={2} /> }} />
   </Tab.Navigator>;
 }
