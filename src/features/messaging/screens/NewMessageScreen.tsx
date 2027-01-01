@@ -10,7 +10,7 @@ import { supabase } from '../../../services/supabase';
 import type { RootStackParamList } from '../../../navigation/types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'NewMessage'>;
-type Person = { id: string; username: string; display_name: string };
+type Person = { id: string; username: string; display_name: string; avatar_url: string | null };
 
 export default function NewMessageScreen({ navigation }: Props) {
   const { colors } = useTheme();
@@ -25,7 +25,7 @@ export default function NewMessageScreen({ navigation }: Props) {
     setLoading(true);
     const { data: { user } } = await supabase.auth.getUser();
     const { data, error } = await supabase.from('profiles')
-      .select('id,username,display_name')
+      .select('id,username,display_name,avatar_url')
       .neq('id', user?.id ?? '')
       .or(`username.ilike.%${value.trim()}%,display_name.ilike.%${value.trim()}%`)
       .limit(20);
@@ -52,7 +52,7 @@ export default function NewMessageScreen({ navigation }: Props) {
       ListEmptyComponent={!loading ? <Text style={{ color: colors.textMuted, textAlign: 'center', marginTop: 28 }}>{query.trim().length < 2 ? 'Search for someone to message.' : 'No people found.'}</Text> : undefined}
       ItemSeparatorComponent={() => <View style={{ height: 8 }} />}
       renderItem={({ item }) => <Pressable disabled={startingId !== null} onPress={() => startConversation(item)}>
-        <Card style={styles.person}><Avatar name={item.display_name} size={44} /><View style={styles.info}><Text style={[styles.name, { color: colors.text }]}>{item.display_name}</Text><Text style={{ color: colors.textMuted, fontSize: 12 }}>@{item.username}</Text></View>{startingId === item.id ? <ActivityIndicator color={colors.primary} /> : <Text style={{ color: colors.primary, fontWeight: '700' }}>Message</Text>}</Card>
+        <Card style={styles.person}><Avatar name={item.display_name} imageUrl={item.avatar_url} size={44} /><View style={styles.info}><Text style={[styles.name, { color: colors.text }]}>{item.display_name}</Text><Text style={{ color: colors.textMuted, fontSize: 12 }}>@{item.username}</Text></View>{startingId === item.id ? <ActivityIndicator color={colors.primary} /> : <Text style={{ color: colors.primary, fontWeight: '700' }}>Message</Text>}</Card>
       </Pressable>} />
   </Screen>;
 }
