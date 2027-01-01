@@ -29,7 +29,7 @@ export default function ChatScreen({ route, navigation }: Props) {
   const targetColumn = route.params.kind === 'channel' ? 'channel_id' : 'conversation_id';
   const otherProfile = Object.values(profiles).find((profile) => profile.id !== userId);
 
-  const openProfile = (id: string) => navigation.navigate('UserProfile', { userId: id });
+  const openProfile = useCallback((id: string) => navigation.navigate('UserProfile', { userId: id }), [navigation]);
   useEffect(() => {
     if (route.params.kind === 'direct' && otherProfile) {
       navigation.setOptions({
@@ -39,7 +39,7 @@ export default function ChatScreen({ route, navigation }: Props) {
         </Pressable>,
       });
     }
-  }, [colors.text, colors.textMuted, navigation, otherProfile?.id, otherProfile?.display_name, otherProfile?.username, otherProfile?.avatar_url, route.params.kind]);
+  }, [colors.text, colors.textMuted, navigation, openProfile, otherProfile, route.params.kind]);
 
   const loadMessages = useCallback(async (olderThan?: string) => {
     if (!targetId) return;
