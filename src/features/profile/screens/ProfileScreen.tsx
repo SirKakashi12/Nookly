@@ -1,5 +1,5 @@
 import { useEffect,useState } from 'react';
-import { Alert,Image,Pressable,StyleSheet,Text,View } from 'react-native';
+import { Alert,Pressable,StyleSheet,Text,View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera } from 'lucide-react-native';
 import {usePreferencesStore,type ThemePreference} from '../../../stores/preferences';import {useTheme} from '../../../theme';import Screen from '../../../components/Screen';import Card from '../../../components/Card';import Avatar from '../../../components/Avatar';import Button from '../../../components/Button';import Input from '../../../components/Input';import {supabase} from '../../../services/supabase';import type {ProfileRow} from '../../../types/database';
