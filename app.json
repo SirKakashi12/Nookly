@@ -26,6 +26,12 @@
     "plugins": [
       "expo-font",
       "expo-system-ui"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "d219c4b2-0b11-4a61-8997-18c50e33cdfb"
+      }
+    },
+    "owner": "jkashi"
   }
 }
