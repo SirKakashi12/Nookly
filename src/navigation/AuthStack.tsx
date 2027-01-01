@@ -5,12 +5,11 @@ import type { AuthStackParamList } from './types';
 import { useTheme } from '../theme';
 
 const Stack = createNativeStackNavigator<AuthStackParamList>();
-type Props = { onLogin: () => void };
 
-export default function AuthStack({ onLogin }: Props) {
+export default function AuthStack() {
   const { colors } = useTheme();
   return <Stack.Navigator screenOptions={{ headerStyle: { backgroundColor: colors.background }, headerTintColor: colors.text, contentStyle: { backgroundColor: colors.background } }}>
-    <Stack.Screen name="Login" options={{ headerShown: false }}>{({ navigation }) => <LoginScreen onLogin={onLogin} onRegister={() => navigation.navigate('Register')} />}</Stack.Screen>
-    <Stack.Screen name="Register" options={{ title: 'Create account' }}>{() => <RegisterScreen onRegister={onLogin} />}</Stack.Screen>
+    <Stack.Screen name="Login" options={{ headerShown: false }}>{({ navigation }) => <LoginScreen onRegister={() => navigation.navigate('Register')} />}</Stack.Screen>
+    <Stack.Screen name="Register" component={RegisterScreen} options={{ title: 'Create account' }} />
   </Stack.Navigator>;
 }
